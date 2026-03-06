@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FileVault – Secure Download</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --card: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --green: #00ff88;
+    --orange: #ff8c00;
+    --red: #ff4560;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(0,229,255,0.022) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,255,0.022) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; z-index: 0; }
+
+  /* HEADER */
+  header { width: 100%; padding: 15px 36px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: rgba(10,10,15,0.92); backdrop-filter: blur(14px); position: sticky; top: 0; z-index: 200; }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .badge { font-size: 0.68rem; padding: 4px 11px; border-radius: 20px; background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.25); color: var(--accent); font-weight: 500; }
+
+  /* TICKER */
+  .ticker-wrap { width: 100%; background: linear-gradient(90deg,#12121c,#1a1a2e,#12121c); border-bottom: 1px solid var(--border); overflow: hidden; padding: 9px 0; position: relative; z-index: 1; }
+  .ticker-track { display: flex; gap: 60px; white-space: nowrap; animation: ticker 30s linear infinite; }
+  @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+  .ticker-item { display: inline-flex; align-items: center; gap: 8px; font-size: 0.78rem; cursor: pointer; flex-shrink: 0; }
+  .ticker-item:hover { color: var(--accent); }
+  .ticker-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .ticker-cta { font-size: 0.68rem; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: var(--accent); color: #000; font-family: 'Syne', sans-serif; margin-left: 4px; }
+
+  /* TOP BANNER */
+  .ad-banner-top { width: 100%; background: linear-gradient(90deg,#16161f,#1e1e2e,#16161f); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; justify-content: center; gap: 14px; position: relative; z-index: 1; }
+  .ad-label { font-size: 0.6rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--border); padding: 2px 7px; border-radius: 4px; flex-shrink: 0; }
+  .ad-banner-inner { display: flex; align-items: center; gap: 14px; flex: 1; max-width: 740px; background: rgba(255,255,255,0.025); border: 1px solid var(--border); border-radius: 10px; padding: 11px 18px; cursor: pointer; transition: background 0.2s; }
+  .ad-banner-inner:hover { background: rgba(255,255,255,0.045); }
+  .ad-banner-icon { width: 40px; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+  .ad-banner-text { flex: 1; }
+  .ad-banner-text strong { font-size: 0.85rem; display: block; margin-bottom: 2px; }
+  .ad-banner-text small { font-size: 0.72rem; color: var(--muted); }
+  .ad-banner-cta { font-size: 0.75rem; font-weight: 700; padding: 8px 18px; border-radius: 8px; background: var(--accent); color: #000; white-space: nowrap; font-family: 'Syne', sans-serif; border: none; cursor: pointer; }
+
+  /* MAIN */
+  main { width: 100%; max-width: 760px; padding: 30px 20px 80px; position: relative; z-index: 1; }
+
+  /* FILE CARD */
+  .file-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; gap: 16px; margin-bottom: 22px; box-shadow: 0 4px 24px rgba(0,0,0,0.3); }
+  .file-icon { width: 50px; height: 50px; border-radius: 12px; background: linear-gradient(135deg, var(--accent2), #4f46e5); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+  .file-info { flex: 1; }
+  .file-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.98rem; margin-bottom: 5px; }
+  .file-meta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .file-meta span { font-size: 0.72rem; color: var(--muted); }
+  .file-meta span b { color: var(--text); font-weight: 500; }
+  .file-status { font-size: 0.7rem; padding: 5px 12px; border-radius: 20px; background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.25); color: var(--green); font-weight: 600; white-space: nowrap; }
+
+  /* PROGRESS */
+  .progress-section { margin-bottom: 26px; }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+  .progress-title { font-family: 'Syne', sans-serif; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .progress-steps-label { font-size: 0.7rem; color: var(--muted); }
+  .progress-steps-label span { color: var(--accent); font-weight: 600; }
+  .progress-bar-track { width: 100%; height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 99px; transition: width 0.6s ease; width: 0%; }
+  .step-dots { display: flex; justify-content: space-between; margin-top: 10px; }
+  .step-dot { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; }
+  .dot-circle { width: 28px; height: 28px; border-radius: 50%; background: var(--surface); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: var(--muted); transition: all 0.4s ease; font-family: 'Syne', sans-serif; }
+  .dot-circle.active { border-color: var(--accent); background: rgba(0,229,255,0.1); color: var(--accent); box-shadow: 0 0 12px rgba(0,229,255,0.3); }
+  .dot-circle.done { border-color: var(--green); background: rgba(0,255,136,0.12); color: var(--green); }
+  .dot-label { font-size: 0.6rem; color: var(--muted); text-align: center; line-height: 1.3; }
+
+  /* STEP PANELS */
+  .step-panel { display: none; animation: fadeIn 0.4s ease; }
+  .step-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* LAYOUT */
+  .layout-with-sidebar { display: flex; gap: 18px; align-items: flex-start; }
+  .content-col { flex: 1; min-width: 0; }
+  .sidebar-ad { width: 168px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
+  @media (max-width: 620px) { .layout-with-sidebar { flex-direction: column; } .sidebar-ad { width: 100%; flex-direction: row; flex-wrap: wrap; } .sidebar-ad-card { flex: 1; min-width: 140px; } }
+
+  /* CARD */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; margin-bottom: 16px; box-shadow: 0 4px 24px rgba(0,0,0,0.25); }
+  .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .card-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+  .card-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.3px; }
+  .card-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  /* AD GRID */
+  .ad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 14px; }
+  @media (max-width: 480px) { .ad-grid { grid-template-columns: 1fr; } }
+  .ad-card { background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; gap: 10px; }
+  .ad-card:hover { border-color: rgba(0,229,255,0.3); background: rgba(0,229,255,0.025); transform: translateY(-2px); }
+  .ad-card-top { display: flex; align-items: center; gap: 10px; }
+  .ad-thumb { width: 38px; height: 38px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+  .ad-card-info strong { font-size: 0.82rem; display: block; margin-bottom: 1px; }
+  .ad-card-info small { font-size: 0.68rem; color: var(--muted); }
+  .ad-card-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.45; }
+  .ad-card-btn { width: 100%; padding: 9px; border-radius: 8px; border: none; font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
+  .ad-card-btn:hover { opacity: 0.82; }
+
+  /* WIDE AD */
+  .ad-wide { background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 13px; padding: 18px; display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; cursor: pointer; transition: all 0.2s; }
+  .ad-wide:hover { border-color: rgba(124,58,237,0.4); background: rgba(124,58,237,0.03); transform: translateY(-1px); }
+  .ad-wide-icon { width: 52px; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; flex-shrink: 0; }
+  .ad-wide-body { flex: 1; }
+  .ad-wide-body strong { font-size: 0.9rem; display: block; margin-bottom: 5px; }
+  .ad-wide-body p { font-size: 0.75rem; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
+  .ad-wide-body ul { font-size: 0.72rem; color: var(--muted); padding-left: 16px; margin-bottom: 10px; line-height: 1.75; }
+  .ad-wide-body ul li b { color: var(--text); }
+  .ad-wide-footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ad-wide-btn { padding: 9px 20px; border-radius: 8px; border: none; font-family: 'Syne', sans-serif; font-size: 0.76rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: opacity 0.2s; }
+  .ad-wide-btn:hover { opacity: 0.85; }
+  .ad-wide-rating { font-size: 0.7rem; color: var(--muted); }
+  .ad-wide-rating span { color: #f59e0b; }
+
+  /* FEATURED AD */
+  .ad-featured { background: linear-gradient(135deg,rgba(124,58,237,0.12),rgba(79,70,229,0.08)); border: 1px solid rgba(124,58,237,0.35); border-radius: 14px; padding: 20px; margin-bottom: 14px; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden; }
+  .ad-featured::before { content: 'FEATURED'; position: absolute; top: 12px; right: 12px; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em; background: rgba(124,58,237,0.3); color: #a78bfa; padding: 3px 9px; border-radius: 20px; font-family: 'Syne', sans-serif; }
+  .ad-featured:hover { border-color: rgba(124,58,237,0.6); transform: translateY(-2px); }
+  .ad-featured-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .ad-featured-icon { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; flex-shrink: 0; }
+  .ad-featured-name { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 800; margin-bottom: 3px; }
+  .ad-featured-tagline { font-size: 0.77rem; color: var(--muted); }
+  .ad-featured-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.58; margin-bottom: 13px; }
+  .ad-featured-perks { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+  .perk-chip { font-size: 0.7rem; padding: 4px 11px; border-radius: 20px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text); }
+  .ad-featured-footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ad-featured-btn { padding: 11px 26px; border-radius: 10px; border: none; font-family: 'Syne', sans-serif; font-size: 0.82rem; font-weight: 800; cursor: pointer; transition: all 0.2s; }
+  .ad-featured-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+  .ad-featured-meta { font-size: 0.7rem; color: var(--muted); line-height: 1.5; }
+
+  /* SIDEBAR */
+  .sidebar-ad-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; transition: all 0.2s; text-align: center; }
+  .sidebar-ad-card:hover { border-color: rgba(0,229,255,0.3); transform: translateY(-2px); }
+  .sidebar-ad-emoji { font-size: 1.9rem; margin-bottom: 7px; display: block; }
+  .sidebar-ad-title { font-size: 0.78rem; font-weight: 700; margin-bottom: 3px; display: block; font-family: 'Syne', sans-serif; }
+  .sidebar-ad-desc { font-size: 0.67rem; color: var(--muted); margin-bottom: 9px; display: block; line-height: 1.4; }
+  .sidebar-ad-badge { font-size: 0.62rem; padding: 2px 8px; border-radius: 20px; display: inline-block; margin-bottom: 8px; font-weight: 600; }
+  .sidebar-ad-btn { width: 100%; padding: 7px; border-radius: 7px; border: none; font-family: 'Syne', sans-serif; font-size: 0.68rem; font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
+  .sidebar-ad-btn:hover { opacity: 0.85; }
+
+  /* TIMER */
+  .timer-box { background: rgba(0,229,255,0.04); border: 1px solid rgba(0,229,255,0.18); border-radius: 14px; padding: 24px; text-align: center; margin-bottom: 16px; }
+  .timer-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; }
+  .timer-display { font-family: 'Syne', sans-serif; font-size: 3.6rem; font-weight: 800; color: var(--accent); letter-spacing: -2px; line-height: 1; margin-bottom: 6px; transition: color 0.5s; }
+  .timer-sub { font-size: 0.76rem; color: var(--muted); }
+  .timer-progress { height: 5px; background: var(--border); border-radius: 99px; margin-top: 16px; overflow: hidden; }
+  .timer-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 99px; transition: width 1s linear; }
+
+  /* MAIN BTN */
+  .main-btn { width: 100%; padding: 16px; border-radius: 12px; border: none; font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 800; letter-spacing: 0.04em; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .main-btn:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,229,255,0.2); }
+  .main-btn:not(:disabled):active { transform: scale(0.98); }
+  .main-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-accent { background: var(--accent); color: #000; }
+  .btn-green { background: var(--green); color: #000; }
+  .btn-purple { background: linear-gradient(135deg, var(--accent2), #4f46e5); color: #fff; }
+
+  /* KEY INPUT */
+  .key-label { font-size: 0.68rem; color: var(--accent); font-family: 'Syne', sans-serif; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+  .key-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: blink 2s ease-in-out infinite; }
+  @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+  .key-field-wrapper { display: flex; align-items: center; margin-bottom: 11px; position: relative; }
+  .key-field-icon { position: absolute; left: 15px; font-size: 1rem; opacity: 0.45; pointer-events: none; z-index: 2; }
+  .key-input { flex: 1; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-right: none; border-radius: 12px 0 0 12px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 0.92rem; padding: 14px 14px 14px 42px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; letter-spacing: 0.06em; min-width: 0; }
+  .key-input:focus { border-color: rgba(0,229,255,0.5); box-shadow: 0 0 0 3px rgba(0,229,255,0.08); }
+  .key-input::placeholder { color: var(--muted); }
+  .copy-btn { background: var(--accent); border: none; border-radius: 0 12px 12px 0; color: #000; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.05em; padding: 0 20px; height: 50px; cursor: pointer; display: flex; align-items: center; gap: 7px; white-space: nowrap; transition: background 0.2s, transform 0.1s; flex-shrink: 0; }
+  .copy-btn:hover { background: #33ecff; }
+  .copy-btn:active { transform: scale(0.97); }
+  .copy-btn.copied { background: var(--green); }
+  .copy-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .key-hint { font-size: 0.74rem; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .key-hint span { color: var(--accent); }
+
+  /* SUCCESS */
+  .success-box { background: rgba(0,255,136,0.05); border: 1px solid rgba(0,255,136,0.22); border-radius: 13px; padding: 20px; text-align: center; margin-bottom: 18px; }
+  .success-icon { font-size: 2.4rem; margin-bottom: 7px; }
+  .success-title { font-family: 'Syne', sans-serif; font-size: 1.08rem; font-weight: 800; color: var(--green); margin-bottom: 4px; }
+  .success-sub { font-size: 0.8rem; color: var(--muted); }
+
+  /* SECTION SEP */
+  .section-sep { display: flex; align-items: center; gap: 10px; margin: 16px 0 14px; }
+  .section-sep-line { flex: 1; height: 1px; background: var(--border); }
+  .section-sep-text { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--green); color: #000; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.82rem; padding: 12px 24px; border-radius: 100px; opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s; z-index: 999; box-shadow: 0 8px 30px rgba(0,255,136,0.3); display: flex; align-items: center; gap: 8px; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* FOOTER */
+  footer { width: 100%; text-align: center; padding: 20px; border-top: 1px solid var(--border); font-size: 0.7rem; color: var(--muted); position: relative; z-index: 1; margin-top: auto; }
+  footer span { color: var(--accent); cursor: pointer; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">File<span>Vault</span></div>
+  <div class="header-right">
+    <div class="badge">🔒 Secure</div>
+    <div class="badge">⚡ Fast CDN</div>
+    <div class="badge">✅ Verified</div>
+  </div>
+</header>
+
+<!-- SCROLLING TICKER AD -->
+<div class="ticker-wrap">
+  <div class="ticker-track">
+    <span class="ticker-item"><span class="ticker-dot"></span>🚀 ProxyMax VPN — 68% OFF Today Only <span class="ticker-cta">CLAIM</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>💰 EarnCash — Make $50/day from home <span class="ticker-cta">JOIN FREE</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>🎮 GameZone Pro — 500+ games, no download <span class="ticker-cta">PLAY NOW</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>🛡️ AntiVirus Pro — Real-time protection <span class="ticker-cta">PROTECT</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>📱 AppBooster — Speed up your device instantly <span class="ticker-cta">FREE</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>🎓 CodeMaster — 500+ courses, get certified <span class="ticker-cta">START</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>☁️ CloudStore — 10GB free forever <span class="ticker-cta">SIGN UP</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>🚀 ProxyMax VPN — 68% OFF Today Only <span class="ticker-cta">CLAIM</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>💰 EarnCash — Make $50/day from home <span class="ticker-cta">JOIN FREE</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>🎮 GameZone Pro — 500+ games, no download <span class="ticker-cta">PLAY NOW</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>🛡️ AntiVirus Pro — Real-time protection <span class="ticker-cta">PROTECT</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>📱 AppBooster — Speed up your device instantly <span class="ticker-cta">FREE</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>🎓 CodeMaster — 500+ courses, get certified <span class="ticker-cta">START</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>☁️ CloudStore — 10GB free forever <span class="ticker-cta">SIGN UP</span></span>
+  </div>
+</div>
+
+<!-- TOP BANNER AD -->
+<div class="ad-banner-top">
+  <div class="ad-label">AD</div>
+  <div class="ad-banner-inner" onclick="adClick()">
+    <div class="ad-banner-icon" style="background:linear-gradient(135deg,#f59e0b,#ef4444);">🚀</div>
+    <div class="ad-banner-text">
+      <strong>ProxyMax VPN — Blazing Fast · Zero Logs · 6000+ Servers in 90 Countries</strong>
+      <small>Trusted by 12 million users · Works on all devices · 45-day money-back guarantee · From $2.49/mo</small>
+    </div>
+    <button class="ad-banner-cta">GET 68% OFF</button>
+  </div>
+</div>
+
+<main>
+
+  <!-- FILE INFO -->
+  <div class="file-card">
+    <div class="file-icon">📦</div>
+    <div class="file-info">
+      <div class="file-name">MyApp_v2.4_Full_Setup.zip</div>
+      <div class="file-meta">
+        <span>📁 Size: <b>248 MB</b></span>
+        <span>🔒 Verified: <b>SHA-256</b></span>
+        <span>📅 Updated: <b>Mar 2026</b></span>
+        <span>⬇️ Downloads: <b>14,823</b></span>
+        <span>⭐ Rating: <b>4.9/5</b></span>
+      </div>
+    </div>
+    <div class="file-status">✅ Available</div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-section">
+    <div class="progress-header">
+      <div class="progress-title">Download Progress</div>
+      <div class="progress-steps-label">Step <span id="currentStepLabel">1</span> of 3</div>
+    </div>
+    <div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill"></div></div>
+    <div class="step-dots">
+      <div class="step-dot"><div class="dot-circle active" id="dot1">1</div><div class="dot-label">Verify<br>Human</div></div>
+      <div class="step-dot"><div class="dot-circle" id="dot2">2</div><div class="dot-label">60s<br>Wait</div></div>
+      <div class="step-dot"><div class="dot-circle" id="dot3">3</div><div class="dot-label">Get<br>Key</div></div>
+    </div>
+  </div>
+
+  <!-- ======== STEP 1 ======== -->
+  <div class="step-panel active" id="step1">
+    <div class="layout-with-sidebar">
+      <div class="content-col">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon" style="background:rgba(0,229,255,0.1);">🛡️</div>
+            <div>
+              <div class="card-title">Step 1 — Verify You're Human</div>
+              <div class="card-sub">Complete a quick check below to confirm you are not a bot</div>
+            </div>
+          </div>
+
+          <!-- FEATURED AD -->
+          <div class="ad-featured" onclick="adClick()">
+            <div class="ad-featured-top">
+              <div class="ad-featured-icon" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);">🔐</div>
+              <div>
+                <div class="ad-featured-name">NordVPN — World's #1 Trusted VPN</div>
+                <div class="ad-featured-tagline">Used by 14 million people in 60+ countries</div>
+              </div>
+            </div>
+            <div class="ad-featured-desc">Protect every device you own with military-grade AES-256 encryption. NordVPN has been independently audited and verified — zero logs, zero leaks, guaranteed. Whether you're downloading files, streaming 4K content, or using public Wi-Fi, NordVPN keeps you invisible and safe. Connect up to 6 devices simultaneously with one account.</div>
+            <div class="ad-featured-perks">
+              <span class="perk-chip">🌍 6200+ Servers</span>
+              <span class="perk-chip">⚡ 10 Gbps Speed</span>
+              <span class="perk-chip">🚫 Verified No-Logs</span>
+              <span class="perk-chip">📱 6 Devices</span>
+              <span class="perk-chip">💰 30-Day Guarantee</span>
+              <span class="perk-chip">🎬 4K Streaming</span>
+            </div>
+            <div class="ad-featured-footer">
+              <button class="ad-featured-btn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;">Get 68% OFF — $3.29/mo</button>
+              <div class="ad-featured-meta">⭐⭐⭐⭐⭐ 4.8/5 · 120,000+ verified reviews<br><small>Cancel anytime · No commitment</small></div>
+            </div>
+          </div>
+
+          <div class="section-sep"><div class="section-sep-line"></div><div class="section-sep-text">Sponsored Offers</div><div class="section-sep-line"></div></div>
+
+          <!-- 2x2 AD GRID -->
+          <div class="ad-grid">
+            <div class="ad-card" onclick="adClick()">
+              <div class="ad-card-top">
+                <div class="ad-thumb" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);">🎮</div>
+                <div class="ad-card-info"><strong>GameZone Pro</strong><small>Browser gaming — no install needed</small></div>
+              </div>
+              <div class="ad-card-desc">Play 500+ premium games instantly in your browser. AAA titles, multiplayer, indie hits — all free with no download or account required.</div>
+              <button class="ad-card-btn" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;">▶ Play Free Now</button>
+            </div>
+            <div class="ad-card" onclick="adClick()">
+              <div class="ad-card-top">
+                <div class="ad-thumb" style="background:linear-gradient(135deg,#10b981,#059669);">💰</div>
+                <div class="ad-card-info"><strong>EarnCash Daily</strong><small>Work from home — 100% legit</small></div>
+              </div>
+              <div class="ad-card-desc">Complete paid surveys and micro-tasks to earn $15–$80/day. Trusted by 3M users. Withdraw via PayPal, Amazon gift cards, or crypto.</div>
+              <button class="ad-card-btn" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;">💵 Start Earning</button>
+            </div>
+            <div class="ad-card" onclick="adClick()">
+              <div class="ad-card-top">
+                <div class="ad-thumb" style="background:linear-gradient(135deg,#f59e0b,#d97706);">⚡</div>
+                <div class="ad-card-info"><strong>SpeedVPN Free</strong><small>No credit card · No limits</small></div>
+              </div>
+              <div class="ad-card-desc">7-day free trial with unlimited bandwidth. 1500+ servers across 60 countries. Works with Netflix, torrents, and gaming. Cancel anytime.</div>
+              <button class="ad-card-btn" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;">🔓 Get Free Trial</button>
+            </div>
+            <div class="ad-card" onclick="adClick()">
+              <div class="ad-card-top">
+                <div class="ad-thumb" style="background:linear-gradient(135deg,#ec4899,#be185d);">🎵</div>
+                <div class="ad-card-info"><strong>MusicUnlimited</strong><small>80M songs · Offline mode</small></div>
+              </div>
+              <div class="ad-card-desc">Stream or download any song, playlist, or podcast. Works offline. No ads. HD audio quality. 100% free for 30 days — cancel anytime, no charge.</div>
+              <button class="ad-card-btn" style="background:linear-gradient(135deg,#ec4899,#be185d);color:#fff;">🎧 Try Free 30 Days</button>
+            </div>
+          </div>
+
+          <!-- WIDE ADS STEP 1 -->
+          <div class="ad-wide" onclick="adClick()">
+            <div class="ad-wide-icon" style="background:linear-gradient(135deg,#0ea5e9,#0369a1);">☁️</div>
+            <div class="ad-wide-body">
+              <strong>CloudStore — 10GB Free Cloud Storage, Forever</strong>
+              <p>Never lose a file again. CloudStore keeps your photos, documents, and videos safe and accessible from any device, anywhere in the world. Military-grade encryption means only you can see your files — not even CloudStore employees.</p>
+              <ul>
+                <li><b>10GB free storage</b> — no credit card, no expiry</li>
+                <li>Access from <b>any browser, phone, or desktop app</b></li>
+                <li><b>Auto-backup</b> with version history (30 days)</li>
+                <li>Easy file sharing with password-protected links</li>
+                <li>Upgrade to 1TB for just <b>$2.99/month</b></li>
+              </ul>
+              <div class="ad-wide-footer">
+                <button class="ad-wide-btn" style="background:#0ea5e9;color:#fff;">Create Free Account →</button>
+                <div class="ad-wide-rating"><span>★★★★★</span> 4.9/5 · 8M+ users worldwide</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ad-wide" onclick="adClick()">
+            <div class="ad-wide-icon" style="background:linear-gradient(135deg,#f97316,#dc2626);">🛡️</div>
+            <div class="ad-wide-body">
+              <strong>SecureMax AntiVirus — Real-Time Protection for All Your Devices</strong>
+              <p>The most comprehensive security suite for 2026. SecureMax blocks malware, spyware, ransomware, and phishing attempts before they ever touch your files. Lightweight and fast — no slowdowns, no annoying pop-ups.</p>
+              <ul>
+                <li>Protects <b>up to 5 devices</b> on one subscription</li>
+                <li>Live threat database updated every <b>15 minutes</b></li>
+                <li><b>Dark web monitoring</b> — alerts if your data is leaked</li>
+                <li>Includes <b>password manager</b> and secure VPN browser</li>
+                <li>Full system scan completes in <b>under 2 minutes</b></li>
+              </ul>
+              <div class="ad-wide-footer">
+                <button class="ad-wide-btn" style="background:#f97316;color:#fff;">Download Free Now</button>
+                <div class="ad-wide-rating"><span>★★★★★</span> 4.7/5 · Trusted by 30M users</div>
+              </div>
+            </div>
+          </div>
+
+          <button class="main-btn btn-accent" onclick="goStep(2)">✅ I'm Human — Continue to Step 2 →</button>
+        </div>
+      </div>
+
+      <!-- SIDEBAR STEP 1 -->
+      <div class="sidebar-ad">
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">🔐</span>
+          <span class="sidebar-ad-title">PassVault</span>
+          <div class="sidebar-ad-badge" style="background:rgba(0,229,255,0.1);color:var(--accent);border:1px solid rgba(0,229,255,0.25);">FREE</div>
+          <span class="sidebar-ad-desc">Store unlimited passwords with AES-256 encryption. Auto-fill, breach alerts, and secure sharing across all devices.</span>
+          <button class="sidebar-ad-btn" style="background:var(--accent);color:#000;">Try Free</button>
+        </div>
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">📱</span>
+          <span class="sidebar-ad-title">AppBooster</span>
+          <div class="sidebar-ad-badge" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3);">4.8 ★</div>
+          <span class="sidebar-ad-desc">Clean junk files, boost RAM, and stop background apps draining your battery. Speed up Android or iOS in one tap.</span>
+          <button class="sidebar-ad-btn" style="background:#f59e0b;color:#000;">Download Free</button>
+        </div>
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">💸</span>
+          <span class="sidebar-ad-title">CryptoEarn</span>
+          <div class="sidebar-ad-badge" style="background:rgba(16,185,129,0.1);color:var(--green);border:1px solid rgba(16,185,129,0.3);">🔥 HOT</div>
+          <span class="sidebar-ad-desc">Earn BTC, ETH, and USDT just by browsing the web. No investment needed. Withdraw to wallet anytime.</span>
+          <button class="sidebar-ad-btn" style="background:var(--green);color:#000;">Join Free</button>
+        </div>
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">🎓</span>
+          <span class="sidebar-ad-title">CodeMaster</span>
+          <div class="sidebar-ad-badge" style="background:rgba(139,92,246,0.1);color:#a78bfa;border:1px solid rgba(139,92,246,0.3);">500+ Courses</div>
+          <span class="sidebar-ad-desc">Learn Python, JS, AI, and web dev. Industry-recognized certificates. Start completely free today.</span>
+          <button class="sidebar-ad-btn" style="background:#7c3aed;color:#fff;">Start Free</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== STEP 2 ======== -->
+  <div class="step-panel" id="step2">
+    <div class="layout-with-sidebar">
+      <div class="content-col">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon" style="background:rgba(124,58,237,0.15);">⏳</div>
+            <div>
+              <div class="card-title">Step 2 — Please Wait 60 Seconds</div>
+              <div class="card-sub">Your secure download key is being generated — do not close this page</div>
+            </div>
+          </div>
+
+          <!-- 60s TIMER -->
+          <div class="timer-box">
+            <div class="timer-label">⏱ Time Remaining</div>
+            <div class="timer-display" id="timerDisplay">60</div>
+            <div class="timer-sub" id="timerSub">seconds until your key is ready</div>
+            <div class="timer-progress"><div class="timer-progress-fill" id="timerFill" style="width:100%"></div></div>
+          </div>
+
+          <div class="section-sep"><div class="section-sep-line"></div><div class="section-sep-text">While You Wait — Sponsored</div><div class="section-sep-line"></div></div>
+
+          <!-- FEATURED AD STEP 2 -->
+          <div class="ad-featured" onclick="adClick()" style="background:linear-gradient(135deg,rgba(14,165,233,0.1),rgba(6,182,212,0.06));border-color:rgba(14,165,233,0.3);">
+            <div class="ad-featured-top">
+              <div class="ad-featured-icon" style="background:linear-gradient(135deg,#0ea5e9,#06b6d4);">📡</div>
+              <div>
+                <div class="ad-featured-name">ExpressVPN — Ranked #1 Fastest VPN Worldwide</div>
+                <div class="ad-featured-tagline">Independently audited and verified · 105 countries</div>
+              </div>
+            </div>
+            <div class="ad-featured-desc">ExpressVPN consistently tops every speed test — you'll never notice it's running. Whether you're downloading large files, gaming online, or streaming 4K movies on Netflix, Disney+, or BBC iPlayer, ExpressVPN delivers unmatched performance. One click to connect. Works on every device you own including routers.</div>
+            <div class="ad-featured-perks">
+              <span class="perk-chip">🌐 105 Countries</span>
+              <span class="perk-chip">🎬 4K Streaming</span>
+              <span class="perk-chip">🔒 No-Logs Audited</span>
+              <span class="perk-chip">⚡ Lightway Protocol</span>
+              <span class="perk-chip">🎮 Low Ping Gaming</span>
+              <span class="perk-chip">📡 Router Support</span>
+            </div>
+            <div class="ad-featured-footer">
+              <button class="ad-featured-btn" style="background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;">Get 3 Months FREE →</button>
+              <div class="ad-featured-meta">⭐⭐⭐⭐⭐ Rated #1 by TechRadar, PCMag & CNET<br><small>$6.67/month · Cancel anytime · 30-day refund</small></div>
+            </div>
+          </div>
+
+          <!-- WIDE ADS STEP 2 -->
+          <div class="ad-wide" onclick="adClick()">
+            <div class="ad-wide-icon" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);">🎓</div>
+            <div class="ad-wide-body">
+              <strong>CodeMaster Academy — Learn to Code and Get Hired in 30 Days</strong>
+              <p>Join 2 million learners mastering Python, JavaScript, React, Node.js, AI, and Machine Learning. Industry-recognized certificates, real-world projects, and job placement support are all included in one affordable subscription.</p>
+              <ul>
+                <li><b>500+ courses</b> from complete beginner to senior dev</li>
+                <li>Learn at your own pace with <b>lifetime access</b></li>
+                <li>Certificate recognized by <b>Google, Amazon &amp; Microsoft</b></li>
+                <li>Live mentorship from <b>active senior engineers</b></li>
+                <li>Build and deploy <b>3 real-world portfolio projects</b></li>
+              </ul>
+              <div class="ad-wide-footer">
+                <button class="ad-wide-btn" style="background:#8b5cf6;color:#fff;">Start Free Today</button>
+                <div class="ad-wide-rating"><span>★★★★★</span> 4.9/5 · 2M+ learners enrolled</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ad-wide" onclick="adClick()">
+            <div class="ad-wide-icon" style="background:linear-gradient(135deg,#10b981,#047857);">💰</div>
+            <div class="ad-wide-body">
+              <strong>SurveyPay — Get Paid Cash for Your Opinions Starting Today</strong>
+              <p>SurveyPay is the top-rated survey platform trusted by 5 million users worldwide. Share your genuine opinions on products, brands, and services — and earn real money for every survey you complete. Fast, flexible, and 100% free to join.</p>
+              <ul>
+                <li>Earn <b>$1–$15 per survey</b> — most take 5–20 minutes</li>
+                <li>New surveys available <b>daily</b> in your selected categories</li>
+                <li>Withdraw via <b>PayPal, Amazon gift cards, or Bitcoin</b></li>
+                <li>Minimum payout just <b>$5</b> — no waiting to cash out</li>
+                <li>Get a <b>$5 welcome bonus</b> just for creating an account</li>
+              </ul>
+              <div class="ad-wide-footer">
+                <button class="ad-wide-btn" style="background:#10b981;color:#fff;">Claim $5 Bonus Now</button>
+                <div class="ad-wide-rating"><span>★★★★☆</span> 4.6/5 · 5M+ active users</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ad-wide" onclick="adClick()">
+            <div class="ad-wide-icon" style="background:linear-gradient(135deg,#f97316,#ea580c);">📱</div>
+            <div class="ad-wide-body">
+              <strong>PhoneGuard Pro — Complete Mobile Security &amp; Optimizer Suite</strong>
+              <p>The all-in-one app used by 10 million Android and iOS users to protect, clean, and supercharge their smartphones. Stop malware, clear junk, boost RAM, and extend battery life — all in one lightweight app that runs silently in the background.</p>
+              <ul>
+                <li><b>Real-time virus scanner</b> — blocks threats before they install</li>
+                <li><b>Junk file cleaner</b> — free up gigabytes of space instantly</li>
+                <li><b>RAM booster</b> — kills background apps draining resources</li>
+                <li><b>Anti-theft</b> — locate, lock, or wipe your phone remotely</li>
+                <li><b>WiFi security scanner</b> — warns you of unsafe networks</li>
+              </ul>
+              <div class="ad-wide-footer">
+                <button class="ad-wide-btn" style="background:#f97316;color:#fff;">Download Free App</button>
+                <div class="ad-wide-rating"><span>★★★★★</span> 4.8/5 · 10M+ downloads on Play Store</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ad-wide" onclick="adClick()">
+            <div class="ad-wide-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706);">💸</div>
+            <div class="ad-wide-body">
+              <strong>CryptoMine Cloud — Earn Passive Bitcoin Every Day for Free</strong>
+              <p>No expensive hardware, no technical knowledge required. CryptoMine's cloud mining platform lets you start earning Bitcoin and Ethereum passively from any device. Simply sign up, activate your free miner, and watch your earnings grow daily.</p>
+              <ul>
+                <li>Start mining with <b>$0 investment</b> — free tier available</li>
+                <li>Earn <b>BTC, ETH, LTC, USDT</b> — your choice</li>
+                <li>Withdraw to any wallet with <b>no minimum threshold</b></li>
+                <li>Upgrade plans available from <b>$4.99/month</b> for more power</li>
+                <li>Referral program — earn <b>25% of your friends' earnings</b></li>
+              </ul>
+              <div class="ad-wide-footer">
+                <button class="ad-wide-btn" style="background:#f59e0b;color:#000;">Start Mining Free</button>
+                <div class="ad-wide-rating"><span>★★★★☆</span> 4.5/5 · 1.2M miners active</div>
+              </div>
+            </div>
+          </div>
+
+          <button class="main-btn btn-purple" id="step2Btn" disabled onclick="goStep(3)">
+            <span id="step2BtnText">⏳ Generating key... (<span id="btnCountdown">60</span>s remaining)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SIDEBAR STEP 2 -->
+      <div class="sidebar-ad">
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">💸</span>
+          <span class="sidebar-ad-title">CryptoMine</span>
+          <div class="sidebar-ad-badge" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3);">🔥 HOT</div>
+          <span class="sidebar-ad-desc">Mine BTC & ETH passively. No hardware, no tech skills. Cloud mining from $0. Withdraw daily to any wallet.</span>
+          <button class="sidebar-ad-btn" style="background:#f59e0b;color:#000;">Mine Now</button>
+        </div>
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">🌐</span>
+          <span class="sidebar-ad-title">HostPro</span>
+          <div class="sidebar-ad-badge" style="background:rgba(124,58,237,0.1);color:#a78bfa;border:1px solid rgba(124,58,237,0.3);">SALE 80%</div>
+          <span class="sidebar-ad-desc">Launch your website today. SSD hosting, free domain name, free SSL certificate. From just $1.99/mo.</span>
+          <button class="sidebar-ad-btn" style="background:#7c3aed;color:#fff;">Get Hosting</button>
+        </div>
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">🎁</span>
+          <span class="sidebar-ad-title">GiftDrop</span>
+          <div class="sidebar-ad-badge" style="background:rgba(239,68,68,0.1);color:#f87171;border:1px solid rgba(239,68,68,0.3);">LIMITED</div>
+          <span class="sidebar-ad-desc">Claim a free $25 Amazon gift card. Fill a short 2-min survey. Only 83 slots left today — act fast!</span>
+          <button class="sidebar-ad-btn" style="background:#ef4444;color:#fff;">Claim Now</button>
+        </div>
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">📊</span>
+          <span class="sidebar-ad-title">TradePilot AI</span>
+          <div class="sidebar-ad-badge" style="background:rgba(0,229,255,0.1);color:var(--accent);border:1px solid rgba(0,229,255,0.25);">NEW AI</div>
+          <span class="sidebar-ad-desc">AI buy/sell signals for stocks and crypto. Accuracy rate 87%+. 14-day free trial — no credit card needed.</span>
+          <button class="sidebar-ad-btn" style="background:var(--accent);color:#000;">Try Free</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== STEP 3 ======== -->
+  <div class="step-panel" id="step3">
+    <div class="layout-with-sidebar">
+      <div class="content-col">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon" style="background:rgba(0,255,136,0.1);">🔑</div>
+            <div>
+              <div class="card-title">Step 3 — Your Download Key</div>
+              <div class="card-sub">Copy your key below and use it to unlock your download</div>
+            </div>
+          </div>
+
+          <div class="success-box">
+            <div class="success-icon">🎉</div>
+            <div class="success-title">Key Generated Successfully!</div>
+            <div class="success-sub">Your personal activation key is ready. Copy it below and paste it when prompted by the installer.</div>
+          </div>
+
+          <div class="key-label"><div class="key-dot"></div>Your Activation Key</div>
+          <div class="key-field-wrapper">
+            <span class="key-field-icon">🔐</span>
+            <input class="key-input" id="keyInput" type="text" value="FV26-K9TZ-MXQR-7B3W" spellcheck="false" autocomplete="off" readonly />
+            <button class="copy-btn" id="copyBtn" onclick="copyKey()">
+              <svg id="iconCopy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <svg id="iconCheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polyline points="20 6 9 17 4 12"/></svg>
+              <span id="btnText">COPY</span>
+            </button>
+          </div>
+          <div class="key-hint">💡 Tap <span>COPY</span>, then paste the key when the installer asks for it.</div>
+
+          <div style="margin-top:18px; margin-bottom:16px;">
+            <button class="main-btn btn-green" onclick="alert('Download starting!\nYour key: FV26-K9TZ-MXQR-7B3W\n\nPaste this key when the installer asks.')">⬇️ START DOWNLOAD NOW</button>
+          </div>
+        </div>
+
+        <!-- WIDE ADS STEP 3 -->
+        <div class="ad-wide" onclick="adClick()">
+          <div class="ad-wide-icon" style="background:linear-gradient(135deg,#ef4444,#b91c1c);">🎁</div>
+          <div class="ad-wide-body">
+            <strong>You've Been Selected — Claim Your Free $50 Gift Card Now</strong>
+            <p>Congratulations! As a verified user you have been selected for our daily prize draw. Complete one short 3-minute survey about your shopping and tech preferences and receive a $50 gift card of your choice — completely free with no strings attached.</p>
+            <ul>
+              <li>Survey takes just <b>3 minutes</b> to complete</li>
+              <li>Choose your prize: <b>Amazon, Walmart, Visa, or PayPal</b></li>
+              <li>Gift card delivered to your <b>email within 24 hours</b></li>
+              <li>Only <b>83 spots remaining</b> — offer resets at midnight</li>
+            </ul>
+            <div class="ad-wide-footer">
+              <button class="ad-wide-btn" style="background:#ef4444;color:#fff;">Claim Free $50 Gift →</button>
+              <div class="ad-wide-rating">⏰ 83 slots left today — ends at midnight!</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ad-wide" onclick="adClick()">
+          <div class="ad-wide-icon" style="background:linear-gradient(135deg,#0ea5e9,#7c3aed);">🚀</div>
+          <div class="ad-wide-body">
+            <strong>ProxyMax VPN — Stay Protected While You Download</strong>
+            <p>Now that you've got your file, keep your download hidden from your ISP, network admin, and hackers. ProxyMax encrypts all your traffic with AES-256 encryption so no one can see what you're transferring. Perfect for downloading, streaming, or just staying private.</p>
+            <ul>
+              <li>Unblock geo-restricted content in <b>180+ countries</b></li>
+              <li><b>No bandwidth throttling</b> — download at your full ISP speed</li>
+              <li>Works seamlessly with <b>torrents, streaming &amp; gaming</b></li>
+              <li>Kills switch included — <b>stops leaks</b> if VPN drops</li>
+              <li>First <b>7 days completely free</b> — no credit card required</li>
+            </ul>
+            <div class="ad-wide-footer">
+              <button class="ad-wide-btn" style="background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff;">Get 7 Days Free →</button>
+              <div class="ad-wide-rating"><span>★★★★★</span> Rated #1 for downloading by PrivacyTools.io</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ad-wide" onclick="adClick()">
+          <div class="ad-wide-icon" style="background:linear-gradient(135deg,#8b5cf6,#ec4899);">🎮</div>
+          <div class="ad-wide-body">
+            <strong>GameZone Ultra — Play 1000+ Premium Games Instantly, No Download</strong>
+            <p>The largest browser gaming platform in the world. GameZone Ultra gives you instant access to over 1000 premium games across every genre — shooters, RPGs, racing, sports, strategy, and more. No downloads, no installs, no waiting. Just click and play in seconds.</p>
+            <ul>
+              <li><b>1000+ games</b> across 20+ genres — new games added weekly</li>
+              <li>Play with friends — <b>multiplayer lobbies</b> in every major title</li>
+              <li>Works on <b>PC, Mac, tablet, and phone</b> — any browser</li>
+              <li>Cloud saves — <b>continue your game</b> on any device</li>
+              <li>Premium membership from just <b>$3.99/month</b></li>
+            </ul>
+            <div class="ad-wide-footer">
+              <button class="ad-wide-btn" style="background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff;">▶ Play Free Now</button>
+              <div class="ad-wide-rating"><span>★★★★★</span> 4.8/5 · 6M+ active players monthly</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIDEBAR STEP 3 -->
+      <div class="sidebar-ad">
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">🎯</span>
+          <span class="sidebar-ad-title">ClickEarn</span>
+          <div class="sidebar-ad-badge" style="background:rgba(0,229,255,0.1);color:var(--accent);border:1px solid rgba(0,229,255,0.25);">EASY $</div>
+          <span class="sidebar-ad-desc">Get paid $0.05–$0.50 per click. Watch short ads, earn real cash daily. Instant PayPal withdrawal from $1.</span>
+          <button class="sidebar-ad-btn" style="background:var(--accent);color:#000;">Start Earning</button>
+        </div>
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">🌐</span>
+          <span class="sidebar-ad-title">DomainKing</span>
+          <div class="sidebar-ad-badge" style="background:rgba(124,58,237,0.1);color:#a78bfa;border:1px solid rgba(124,58,237,0.3);">$0.99</div>
+          <span class="sidebar-ad-desc">Register your .com domain for just $0.99 first year. Free WHOIS privacy and DNS management included.</span>
+          <button class="sidebar-ad-btn" style="background:#7c3aed;color:#fff;">Register Now</button>
+        </div>
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">📈</span>
+          <span class="sidebar-ad-title">StockAlert AI</span>
+          <div class="sidebar-ad-badge" style="background:rgba(16,185,129,0.1);color:var(--green);border:1px solid rgba(16,185,129,0.3);">FREE 14d</div>
+          <span class="sidebar-ad-desc">Real-time AI stock & crypto alerts. Set price targets and get push notifications. 14-day free trial.</span>
+          <button class="sidebar-ad-btn" style="background:var(--green);color:#000;">Try Free</button>
+        </div>
+        <div class="sidebar-ad-card" onclick="adClick()">
+          <span class="sidebar-ad-emoji">🖨️</span>
+          <span class="sidebar-ad-title">PrintDeal</span>
+          <div class="sidebar-ad-badge" style="background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3);">70% OFF</div>
+          <span class="sidebar-ad-desc">Print 250 business cards for just $9. Flyers, banners, stickers too. Fast shipping worldwide.</span>
+          <button class="sidebar-ad-btn" style="background:#f59e0b;color:#000;">Shop Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>© 2026 <span>FileVault</span> · All files scanned &amp; verified · <span>Privacy Policy</span> · <span>Terms of Service</span> · <span>DMCA</span></footer>
+<div class="toast" id="toast">✅ Key copied to clipboard!</div>
+
+<script>
+  let currentStep = 1;
+  let timerInterval = null;
+  const TIMER_SECONDS = 60;
+  const progressMap = { 1: '0%', 2: '50%', 3: '100%' };
+
+  function goStep(step) {
+    document.getElementById('step' + currentStep).classList.remove('active');
+    currentStep = step;
+    document.getElementById('step' + currentStep).classList.add('active');
+    document.getElementById('progressFill').style.width = progressMap[step];
+    document.getElementById('currentStepLabel').textContent = step;
+    for (let i = 1; i <= 3; i++) {
+      const dot = document.getElementById('dot' + i);
+      dot.classList.remove('active', 'done');
+      if (i < step) { dot.classList.add('done'); dot.innerHTML = '✓'; }
+      else if (i === step) { dot.classList.add('active'); dot.innerHTML = i; }
+      else dot.innerHTML = i;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (step === 2) startTimer();
+  }
+
+  function startTimer() {
+    let seconds = TIMER_SECONDS;
+    const btn = document.getElementById('step2Btn');
+    const display = document.getElementById('timerDisplay');
+    const fill = document.getElementById('timerFill');
+    const countdown = document.getElementById('btnCountdown');
+    const sub = document.getElementById('timerSub');
+    btn.disabled = true;
+
+    timerInterval = setInterval(() => {
+      seconds--;
+      display.textContent = seconds;
+      countdown.textContent = seconds;
+      fill.style.width = ((seconds / TIMER_SECONDS) * 100) + '%';
+      if (seconds <= 15) { display.style.color = 'var(--orange)'; }
+      if (seconds <= 5) { display.style.color = 'var(--green)'; }
+      if (seconds <= 0) {
+        clearInterval(timerInterval);
+        btn.disabled = false;
+        document.getElementById('step2BtnText').innerHTML = '🔑 Get My Download Key →';
+        display.textContent = '✓';
+        display.style.color = 'var(--green)';
+        sub.textContent = 'Your key is ready!';
+        fill.style.width = '0%';
+      }
+    }, 1000);
+  }
+
+  function copyKey() {
+    const input = document.getElementById('keyInput');
+    const text = input.value.trim();
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(showCopied).catch(() => { input.select(); document.execCommand('copy'); showCopied(); });
+  }
+
+  function showCopied() {
+    const btn = document.getElementById('copyBtn');
+    const iconCopy = document.getElementById('iconCopy');
+    const iconCheck = document.getElementById('iconCheck');
+    const btnText = document.getElementById('btnText');
+    const toast = document.getElementById('toast');
+    btn.classList.add('copied');
+    iconCopy.style.display = 'none';
+    iconCheck.style.display = 'block';
+    btnText.textContent = 'COPIED!';
+    toast.classList.add('show');
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      iconCopy.style.display = 'block';
+      iconCheck.style.display = 'none';
+      btnText.textContent = 'COPY';
+      toast.classList.remove('show');
+    }, 2200);
+  }
+
+  function adClick() {
+    // Replace with: window.open('https://your-ad-url.com', '_blank');
+  }
+</script>
+</body>
+</html>
